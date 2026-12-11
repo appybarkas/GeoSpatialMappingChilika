@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chilika Lake Seaweed Geospatial Distribution Map</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body { display: flex; height: 100vh; overflow: hidden; background: #0f172a; color: #f8fafc; }
+    #sidebar {
+      width: 370px; background: #1e293b; border-right: 1px solid #334155;
+      display: flex; flex-direction: column; padding: 20px; overflow-y: auto; z-index: 10;
+    }
+    h1 { font-size: 1.25rem; color: #38bdf8; margin-bottom: 6px; }
+    p.subtitle { font-size: 0.85rem; color: #94a3b8; margin-bottom: 18px; line-height: 1.4; }
+    .control-group { margin-bottom: 16px; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #cbd5e1; margin-bottom: 6px; }
+    select {
+      width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #475569;
+      background: #0f172a; color: #f8fafc; font-size: 0.9rem; cursor: pointer;
+    }
+    .legend { background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 16px; }
+    .legend h3 { font-size: 0.82rem; margin-bottom: 8px; color: #e2e8f0; }
+    .legend-item { display: flex; align-items: center; font-size: 0.8rem; margin-bottom: 6px; color: #cbd5e1; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; flex-shrink: 0; border: 1.5px solid #fff; }
+    .zone-box { width: 14px; height: 14px; border-radius: 3px; margin-right: 10px; opacity: 0.75; flex-shrink: 0; }
+    .info-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px;
+      font-size: 0.84rem; line-height: 1.5; color: #cbd5e1;
+    }
+    .info-card strong { color: #38bdf8; }
+    #map-container {
+      flex: 1; position: relative; background: #0b1120; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    svg#chilika-svg {
+      width: 100%; height: 100%; max-width: 1000px; max-height: 95vh; user-select: none;
+    }
+    .sector-poly { transition: opacity 0.2s, stroke-width 0.2s; cursor: pointer; }
+    .sector-poly:hover { opacity: 0.92; stroke-width: 2.5; }
+    .station-marker { cursor: pointer; transition: transform 0.15s ease; transform-box: fill-box; transform-origin: center; }
+    .station-marker:hover { transform: scale(1.3); }
+    .station-label { font-size: 11px; fill: #e2e8f0; font-weight: 600; pointer-events: none; text-shadow: 0 1px 3px #000; }
+    .sector-label { font-size: 12px; fill: #94a3b8; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; pointer-events: none; }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.74rem;
+      font-weight: 600; margin: 4px 4px 0 0;
+    }
+    .tag-red { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid #f43f5e; }
+    .tag-green { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #22c55e; }
+    #tooltip {
+      position: absolute; pointer-events: none; background: #1e293b; border: 1px solid #475569;
+      padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; color: #f8fafc;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: none; z-index: 20;
+    }
+    .coords-badge {
+      position: absolute; bottom: 14px; right: 16px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <h1>Chilika Lagoon Seaweed GIS</h1>
+    <p class="subtitle">Geospatial macroalgal distribution across ecological sectors and salinity gradients in Odisha, India.</p>
+
+    <div class="control-group">
+      <label for="speciesFilter">Filter by Seaweed Species</label>
+      <select id="speciesFilter">
+        <option value="ALL">All Recorded Seaweeds (8 Key Taxa)</option>
+        <option value="Gracilaria verrucosa">Gracilaria verrucosa (Red Agarophyte)</option>
+        <option value="Enteromorpha intestinalis">Enteromorpha intestinalis (Green)</option>
+        <option value="Enteromorpha compressa">Enteromorpha compressa (Green)</option>
+        <option value="Enteromorpha flexuosa">Enteromorpha flexuosa (Green)</option>
+        <option value="Ulva fasciata">Ulva fasciata (Sea Lettuce - Green)</option>
+        <option value="Chaetomorpha linum">Chaetomorpha linum (Green)</option>
+        <option value="Cladophora glomerata">Cladophora glomerata (Green)</option>
+        <option value="Grateloupia filicina">Grateloupia filicina (Red)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="groupFilter">Filter by Algal Division</label>
+      <select id="groupFilter">
+        <option value="ALL">All Divisions (Chlorophyta &amp; Rhodophyta)</option>
+        <option value="Rhodophyta">Rhodophyta (Red Seaweeds)</option>
+        <option value="Chlorophyta">Chlorophyta (Green Seaweeds)</option>
+      </select>
+    </div>
+
+    <div class="legend">
+      <h3>Ecological Sectors (Salinity Gradient)</h3>
+      <div class="legend-item"><span class="zone-box" style="background:#0284c7;"></span>Northern Sector (0–5 ppt | Freshwater)</div>
+      <div class="legend-item"><span class="zone-box" style="background:#059669;"></span>Central Sector (5–20 ppt | Brackish)</div>
+      <div class="legend-item"><span class="zone-box" style="background:#d97706;"></span>Southern Sector (8–20 ppt | Brackish)</div>
+      <div class="legend-item"><span class="zone-box" style="background:#db2777;"></span>Outer Channel (30–34 ppt | Marine)</div>
+      <h3 style="margin-top:10px;">Sampling Station Dominance</h3>
+      <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Rhodophyta (Red Algae) Dominant</div>
+      <div class="legend-item"><span class="dot" style="background:#22c55e;"></span>Chlorophyta (Green Algae) Dominant</div>
+      <div class="legend-item"><span class="dot" style="background:#a855f7;"></span>Mixed Red &amp; Green Assemblage</div>
+    </div>
+
+    <div class="info-card" id="stationDetails">
+      <strong>Click any station marker</strong> on the Chilika Lagoon map to inspect local substratum, salinity range, coordinates, and recorded seaweed species.
+    </div>
+  </div>
+
+  <div id="map-container">
+    <div id="tooltip"></div>
+    <svg id="chilika-svg" viewBox="0 0 800 650" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#1e293b" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <!-- Coordinate Graticule -->
+      <rect width="800" height="650" fill="url(#grid)" />
+
+      <!-- Bay of Bengal Ocean Area -->
+      <path d="M 220,650 L 760,260 L 800,260 L 800,650 Z" fill="#082f49" opacity="0.55" />
+      <text x="580" y="530" fill="#38bdf8" opacity="0.45" font-size="16" font-weight="700" letter-spacing="4" transform="rotate(-35 580,530)">BAY OF BENGAL</text>
+
+      <!-- Ecological Sector Polygons (Georeferenced to SVG Canvas: Lon 85.05-85.60, Lat 19.45-19.95) -->
+      <!-- Northern Sector -->
+      <polygon class="sector-poly" data-info="Northern Sector • Salinity: 0–5 ppt (Freshwater River Inflow)"
+        points="436,78 552,91 669,130 698,182 610,273 480,299 378,247 392,143"
+        fill="#0284c7" fill-opacity="0.32" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="495" y="175" class="sector-label">Northern Sector</text>
+
+      <!-- Central Sector -->
+      <polygon class="sector-poly" data-info="Central Sector • Salinity: 5–20 ppt (Highest Macroalgal Biomass)"
+        points="378,247 480,299 610,273 538,377 392,429 291,390 276,312"
+        fill="#059669" fill-opacity="0.32" stroke="#34d399" stroke-width="1.5" />
+      <text x="360" y="340" class="sector-label">Central Sector</text>
+
+      <!-- Southern Sector -->
+      <polygon class="sector-poly" data-info="Southern Sector • Salinity: 8–20 ppt (Sheltered Brackish Agarophyte Zone)"
+        points="291,390 392,429 334,520 203,585 102,546 131,455 218,416"
+        fill="#d97706" fill-opacity="0.32" stroke="#fbbf24" stroke-width="1.5" />
+      <text x="175" y="495" class="sector-label">Southern Sector</text>
+
+      <!-- Outer Channel Sector -->
+      <polygon class="sector-poly" data-info="Outer Channel Sector • Salinity: 30–34 ppt (Marine Tidal Inlet)"
+        points="610,273 698,182 742,247 640,351 538,377"
+        fill="#db2777" fill-opacity="0.35" stroke="#f472b6" stroke-width="1.5" />
+      <text x="615" y="295" class="sector-label" transform="rotate(-38 615,295)">Outer Channel</text>
+
+      <!-- Key Islands -->
+      <ellipse cx="450" cy="315" rx="22" ry="12" fill="#1e293b" stroke="#64748b" stroke-width="1" />
+      <text x="432" y="336" fill="#94a3b8" font-size="9">Nalabana</text>
+
+      <!-- Dynamic Sampling Stations Layer -->
+      <g id="stations-layer"></g>
+
+      <!-- Map Scale & North Arrow -->
+      <g transform="translate(45, 55)">
+        <circle cx="0" cy="0" r="18" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+        <polygon points="0,-12 4,4 0,0 -4,4" fill="#38bdf8"/>
+        <text x="-4" y="-22" fill="#cbd5e1" font-size="11" font-weight="700">N</text>
+      </g>
+    </svg>
+    <div class="coords-badge" id="cursorCoords">Lat: 19.70° N | Lon: 85.30° E</div>
+  </div>
+
+  <script>
+    // Geographic projection bounds for Chilika Lake
+    const bounds = { minLon: 85.05, maxLon: 85.60, minLat: 19.45, maxLat: 19.95 };
+    const svgWidth = 800;
+    const svgHeight = 650;
+
+    function project(lat, lon) {
+      const x = ((lon - bounds.minLon) / (bounds.maxLon - bounds.minLon)) * svgWidth;
+      const y = svgHeight - ((lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * svgHeight;
+      return { x, y };
+    }
+
+    function unproject(x, y) {
+      const lon = bounds.minLon + (x / svgWidth) * (bounds.maxLon - bounds.minLon);
+      const lat = bounds.minLat + ((svgHeight - y) / svgHeight) * (bounds.maxLat - bounds.minLat);
+      return { lat: lat.toFixed(4), lon: lon.toFixed(4) };
+    }
+
+    const stations = [
+      {
+        name: "Kalijai Island",
+        sector: "Central Sector",
+        lat: 19.6645, lng: 85.2312,
+        salinity: "10–20 ppt",
+        substratum: "Rocky island shoreline & boulders",
+        dominance: "Mixed",
+        species: [
+          { name: "Enteromorpha flexuosa", group: "Chlorophyta" },
+          { name: "Enteromorpha intestinalis", group: "Chlorophyta" },
+          { name: "Enteromorpha compressa", group: "Chlorophyta" },
+          { name: "Ulva fasciata", group: "Chlorophyta" },
+          { name: "Cladophora glomerata", group: "Chlorophyta" },
+          { name: "Grateloupia filicina", group: "Rhodophyta" }
+        ]
+      },
+      {
+        name: "Pathara Coast",
+        sector: "Southern Sector",
+        lat: 19.6120, lng: 85.1745,
+        salinity: "8–16 ppt",
+        substratum: "Rocky-muddy bed (Agarophyte zone)",
+        dominance: "Rhodophyta",
+        species: [
+          { name: "Gracilaria verrucosa", group: "Rhodophyta" },
+          { name: "Enteromorpha intestinalis", group: "Chlorophyta" },
+          { name: "Cladophora glomerata", group: "Chlorophyta" },
+          { name: "Chaetomorpha linum", group: "Chlorophyta" }
+        ]
+      },
+      {
+        name: "Satpara & New Mouth",
+        sector: "Outer Channel Sector",
+        lat: 19.6850, lng: 85.4420,
+        salinity: "30–34 ppt",
+        substratum: "Sandy tidal flats & concrete pilings",
+        dominance: "Rhodophyta",
+        species: [
+          { name: "Gracilaria verrucosa", group: "Rhodophyta" },
+          { name: "Enteromorpha intestinalis", group: "Chlorophyta" }
+        ]
+      },
+      {
+        name: "Rambha & Ghantasila",
+        sector: "Southern Sector",
+        lat: 19.5350, lng: 85.1280,
+        salinity: "12–20 ppt",
+        substratum: "Sheltered sandy-rocky bay",
+        dominance: "Mixed",
+        species: [
+          { name: "Gracilaria verrucosa", group: "Rhodophyta" },
+          { name: "Enteromorpha compressa", group: "Chlorophyta" },
+          { name: "Chaetomorpha linum", group: "Chlorophyta" }
+        ]
+      },
+      {
+        name: "Balugaon & Barkul",
+        sector: "Central Sector",
+        lat: 19.7280, lng: 85.2150,
+        salinity: "6–18 ppt",
+        substratum: "Muddy-rocky littoral zone",
+        dominance: "Chlorophyta",
+        species: [
+          { name: "Cladophora glomerata", group: "Chlorophyta" },
+          { name: "Grateloupia filicina", group: "Rhodophyta" },
+          { name: "Chaetomorpha linum", group: "Chlorophyta" }
+        ]
+      },
+      {
+        name: "Somolo Island",
+        sector: "Southern Sector",
+        lat: 19.5780, lng: 85.1950,
+        salinity: "10–19 ppt",
+        substratum: "Seagrass-seaweed mixed beds",
+        dominance: "Rhodophyta",
+        species: [
+          { name: "Gracilaria verrucosa", group: "Rhodophyta" },
+          { name: "Ulva fasciata", group: "Chlorophyta" }
+        ]
+      },
+      {
+        name: "Mangalajodi Fringe",
+        sector: "Northern Sector",
+        lat: 19.8350, lng: 85.4250,
+        salinity: "0.5–4 ppt",
+        substratum: "Shallow silt & freshwater inflow",
+        dominance: "Chlorophyta",
+        species: [
+          { name: "Chaetomorpha linum", group: "Chlorophyta" }
+        ]
+      }
+    ];
+
+    function getMarkerColor(dominance) {
+      if (dominance === "Rhodophyta") return "#f43f5e";
+      if (dominance === "Chlorophyta") return "#22c55e";
+      return "#a855f7";
+    }
+
+    const stationsLayer = document.getElementById('stations-layer');
+    const tooltip = document.getElementById('tooltip');
+
+    function renderStations() {
+      stationsLayer.innerHTML = '';
+      const selectedSpecies = document.getElementById('speciesFilter').value;
+      const selectedGroup = document.getElementById('groupFilter').value;
+
+      stations.forEach(st => {
+        const matchingSpecies = st.species.filter(sp => {
+          const matchSp = selectedSpecies === "ALL" || sp.name === selectedSpecies;
+          const matchGr = selectedGroup === "ALL" || sp.group === selectedGroup;
+          return matchSp && matchGr;
+        });
+
+        if (matchingSpecies.length === 0) return;
+
+        const { x, y } = project(st.lat, st.lng);
+        const color = getMarkerColor(st.dominance);
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "station-marker");
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", x);
+        circle.setAttribute("cy", y);
+        circle.setAttribute("r", "8");
+        circle.setAttribute("fill", color);
+        circle.setAttribute("stroke", "#ffffff");
+        circle.setAttribute("stroke-width", "2");
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", x + 12);
+        label.setAttribute("y", y + 4);
+        label.setAttribute("class", "station-label");
+        label.textContent = st.name;
+
+        g.appendChild(circle);
+        g.appendChild(label);
+
+        g.addEventListener('mouseenter', (e) => {
+          tooltip.style.display = 'block';
+          tooltip.innerHTML = `<strong>${st.name}</strong><br>${st.sector} • ${st.salinity}`;
+        });
+
+        g.addEventListener('mousemove', (e) => {
+          tooltip.style.left = (e.offsetX + 15) + 'px';
+          tooltip.style.top = (e.offsetY + 15) + 'px';
+        });
+
+        g.addEventListener('mouseleave', () => {
+          tooltip.style.display = 'none';
+        });
+
+        g.addEventListener('click', () => {
+          const tagsHtml = st.species.map(sp =>
+            `<span class="tag ${sp.group === 'Rhodophyta' ? 'tag-red' : 'tag-green'}">${sp.name}</span>`
+          ).join('');
+
+          document.getElementById('stationDetails').innerHTML = `
+            <strong>${st.name}</strong> (${st.sector})<br>
+            <b>Coordinates:</b> ${st.lat}° N, ${st.lng}° E<br>
+            <b>Salinity:</b> ${st.salinity}<br>
+            <b>Substratum:</b> ${st.substratum}<br>
+            <div style="margin-top:6px;">${tagsHtml}</div>
+          `;
+        });
+
+        stationsLayer.appendChild(g);
+      });
+    }
+
+    // Sector hover tooltips
+    document.querySelectorAll('.sector-poly').forEach(poly => {
+      poly.addEventListener('mouseenter', () => {
+        tooltip.style.display = 'block';
+        tooltip.textContent = poly.getAttribute('data-info');
+      });
+      poly.addEventListener('mousemove', (e) => {
+        tooltip.style.left = (e.offsetX + 15) + 'px';
+        tooltip.style.top = (e.offsetY + 15) + 'px';
+      });
+      poly.addEventListener('mouseleave', () => {
+        tooltip.style.display = 'none';
+      });
+    });
+
+    // Live cursor geographic coordinates
+    const svgEl = document.getElementById('chilika-svg');
+    svgEl.addEventListener('mousemove', (e) => {
+      const rect = svgEl.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * svgWidth;
+      const y = ((e.clientY - rect.top) / rect.height) * svgHeight;
+      const coords = unproject(x, y);
+      document.getElementById('cursorCoords').textContent = `Lat: ${coords.lat}° N | Lon: ${coords.lon}° E`;
+    });
+
+    document.getElementById('speciesFilter').addEventListener('change', renderStations);
+    document.getElementById('groupFilter').addEventListener('change', renderStations);
+
+    renderStations();
+  </script>
+</body>
+</html>
