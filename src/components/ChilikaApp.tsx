@@ -58,10 +58,10 @@ const GALLERY_ITEMS: GalleryItem[] = [
     id: "extraction",
     type: "image",
     src: "/images/image3.png",
-    title: "Sea Weed Extraction",
+    title: "Blue Economy Conference, KIIT, Bhubaneswar, Odisha",
     caption:
-      "Laboratory processing and bioactive compound extraction from harvested Chilika macroalgae.",
-    category: "Laboratory Processing",
+      "",
+    category: "",
   },
   {
     id: "treated-plants",
